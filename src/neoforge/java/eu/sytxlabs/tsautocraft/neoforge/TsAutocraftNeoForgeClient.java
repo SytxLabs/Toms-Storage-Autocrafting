@@ -6,18 +6,22 @@ import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.ModelEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
+import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
+import net.neoforged.neoforge.common.NeoForge;
 
 import com.tom.storagemod.client.BakedPaintedModel;
 
 import eu.sytxlabs.tsautocraft.ModContent;
 import eu.sytxlabs.tsautocraft.TsAutocraft;
 import eu.sytxlabs.tsautocraft.TsAutocraftClient;
+import eu.sytxlabs.tsautocraft.client.TerminalRequestClick;
 import eu.sytxlabs.tsautocraft.compat.ConfigScreen;
 
 @Mod(value = TsAutocraft.MODID, dist = Dist.CLIENT)
@@ -26,6 +30,10 @@ public class TsAutocraftNeoForgeClient {
 	public TsAutocraftNeoForgeClient(IEventBus modBus, ModContainer container) {
 		TsAutocraftClient.init();
 		modBus.addListener(RegisterMenuScreensEvent.class, e -> TsAutocraftClient.registerScreens(e::register));
+		// Request clicks in Tom's terminals before every other screen mouse listener (JEI takes Ctrl + click)
+		NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, ScreenEvent.MouseButtonPressed.Pre.class, e -> {
+			if (TerminalRequestClick.handle(e.getScreen(), e.getMouseButtonEvent())) e.setCanceled(true);
+		});
 		// Framed blocks: Tom's painted model around our model (like Tom's own framed blocks; tint comes from the paint)
 		modBus.addListener(ModelEvent.ModifyBakingResult.class, e -> {
 			Map<BlockState, BlockStateModel> models = e.getBakingResult().blockStateModels();

@@ -6,9 +6,13 @@ import java.util.Set;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.model.loading.v1.ModelLoadingPlugin;
 import net.fabricmc.fabric.api.client.rendering.v1.BlockColorRegistry;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
+import net.fabricmc.fabric.api.event.Event;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.color.block.BlockTintSource;
 import net.minecraft.client.gui.screens.MenuScreens;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -18,7 +22,9 @@ import com.tom.storagemod.block.entity.PaintedBlockEntity;
 import com.tom.storagemod.client.UnbakedPaintedModel;
 
 import eu.sytxlabs.tsautocraft.ModContent;
+import eu.sytxlabs.tsautocraft.TsAutocraft;
 import eu.sytxlabs.tsautocraft.TsAutocraftClient;
+import eu.sytxlabs.tsautocraft.client.TerminalRequestClick;
 
 public class TsAutocraftFabricClient implements ClientModInitializer {
 
@@ -26,6 +32,14 @@ public class TsAutocraftFabricClient implements ClientModInitializer {
 	public void onInitializeClient() {
 		TsAutocraftClient.init();
 		TsAutocraftClient.registerScreens(MenuScreens::register);
+		// Request clicks in Tom's terminals before every other screen mouse listener (JEI takes Ctrl + click)
+		Identifier early = TsAutocraft.id("terminal_request");
+		ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
+			if (!(screen instanceof TerminalRequestClick)) return;
+			Event<ScreenMouseEvents.AllowMouseClick> click = ScreenMouseEvents.allowMouseClick(screen);
+			click.addPhaseOrdering(early, Event.DEFAULT_PHASE);
+			click.register(early, (s, event) -> !TerminalRequestClick.handle(s, event));
+		});
 
 		// Framed blocks: Tom's painted model around our model, tinted like the block they are painted with
 		ModelLoadingPlugin.register(new ModelLoadingPlugin() {

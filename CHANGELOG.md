@@ -1,3 +1,10 @@
+# Unreleased
+
+## Fixed
+
+- Ctrl + click on a craftable item in Tom's terminals opens the request screen again when another mod (e.g. JEI)
+  handles Ctrl + click first: the request click now runs before other screen mouse listeners.
+
 # 0.7.0
 
 ## New

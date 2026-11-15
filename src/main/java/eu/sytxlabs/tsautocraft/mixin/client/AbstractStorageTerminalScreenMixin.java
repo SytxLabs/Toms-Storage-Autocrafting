@@ -23,13 +23,14 @@ import com.tom.storagemod.menu.StorageTerminalMenu.SlotStorage;
 import com.tom.storagemod.screen.AbstractStorageTerminalScreen;
 
 import eu.sytxlabs.tsautocraft.client.CraftRequestScreen;
+import eu.sytxlabs.tsautocraft.client.TerminalRequestClick;
 import eu.sytxlabs.tsautocraft.menu.CraftableTerminal;
 
 /**
  * Requests from Tom's terminals: craftable items get a green "+" marker and a tooltip hint. A normal click on a craftable item that is not in storage (amount 0), or Ctrl + click on any craftable item, opens {@link CraftRequestScreen}.
  */
 @Mixin(value = AbstractStorageTerminalScreen.class, remap = false)
-public abstract class AbstractStorageTerminalScreenMixin {
+public abstract class AbstractStorageTerminalScreenMixin implements TerminalRequestClick {
 	@Shadow protected int slotIDUnderMouse;
 
 	/** The hint already went into Tom's amount lines this frame. */
@@ -41,17 +42,23 @@ public abstract class AbstractStorageTerminalScreenMixin {
 		return (AbstractStorageTerminalScreen<?>) (Object) this;
 	}
 
+	/** Fallback when the loader's early screen mouse hook did not run; see {@link TerminalRequestClick}. */
 	@Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
-	private void tsac$requestClick(MouseButtonEvent event, boolean doubleClick, CallbackInfoReturnable<Boolean> cir) {
-		if (slotIDUnderMouse < 0) return;
+	private void tsac$requestClickHead(MouseButtonEvent event, boolean doubleClick, CallbackInfoReturnable<Boolean> cir) {
+		if (tsac$requestClick(event)) cir.setReturnValue(true);
+	}
+
+	@Override
+	public boolean tsac$requestClick(MouseButtonEvent event) {
+		if (slotIDUnderMouse < 0) return false;
 		AbstractStorageTerminalScreen<?> self = tsac$self();
 		StorageTerminalMenu menu = self.getMenu();
-		if (!(menu instanceof CraftableTerminal ct) || !menu.getCarried().isEmpty()) return;
+		if (!(menu instanceof CraftableTerminal ct) || !menu.getCarried().isEmpty()) return false;
 		SlotStorage slot = menu.getSlotByID(slotIDUnderMouse);
-		if (slot.stack == null || !ct.tsac$isCraftable(slot.stack) || !self.pullNormal(event)) return;
-		if (slot.stack.getQuantity() > 0 && !event.hasControlDown()) return;
+		if (slot.stack == null || !ct.tsac$isCraftable(slot.stack) || !self.pullNormal(event)) return false;
+		if (slot.stack.getQuantity() > 0 && !event.hasControlDown()) return false;
 		Minecraft.getInstance().gui.setScreen(new CraftRequestScreen(self, slot.stack.getStack()));
-		cir.setReturnValue(true);
+		return true;
 	}
 
 	@Inject(method = "drawSlot", at = @At("RETURN"))

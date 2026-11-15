@@ -83,6 +83,9 @@ The user (Shaun) talks German; reply in German.
 - Requests from Tom's terminals via mixins (`tsautocraft.mixins.json`): `StorageTerminalMenuMixin` syncs craftables (`tsac_craft`) and handles
   `tsac_req`; `AbstractStorageTerminalScreenMixin` marks craftables (green +) and opens `CraftRequestScreen` (click on amount 0 / Ctrl+click).
   Jobs run in an Autocrafting Terminal on the same cable network (`TerminalCrafting`).
+  The request click (`client/TerminalRequestClick`, implemented by that mixin) also runs before all other screen mouse
+  listeners (Fabric `allowMouseClick` early phase, NeoForge `MouseButtonPressed.Pre` HIGHEST): in a modpack Ctrl + click
+  on an existing item never reached Tom's `mouseClicked` (2026-11-15, not yet verified in game which mod took it).
 - 26.3: `Minecraft.gui.setScreen(...)` (not `Minecraft.setScreen`).
 - Multipart blockstates: the first part must have a `particle` texture (Tom's `cable_closed/open` have none) -> `*_particle` models first.
 - Blocks with a GUI that are `IPaintable` must return `PASS` from `useItemOn` for Tom's `PaintKitItem`, else the GUI eats the click.
